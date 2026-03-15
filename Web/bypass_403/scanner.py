@@ -21,20 +21,22 @@ The goal is to automate testing all approaches to bypass it including but not li
 '''
 import requests
 import sys
+import os
 from payloads import *
+from agents import AGENTS
 from itertools import product
 from utils import *
 
 
-# I cannot make it optional since bypassing depends on passing those parameters
-if len(sys.argv) < 4:
+# Payloads are now imported directly from payloads.py and agents.py
+if len(sys.argv) < 2:
     print(f"[!] Incorrect number of arguments.")
-    print(f"[!] Usage: {sys.argv[0]} <full_target_url> <agent_wordlist_file> <headers_wordlists> <ip_header_wordlist> <auth token>[optional]")
+    print(f"[!] Usage: {sys.argv[0]} <full_target_url> <auth token>[optional]")
     sys.exit(1)
 
-agents = read_file(sys.argv[2])
-forwarded_headers = read_file(sys.argv[3])
-ips = read_file(sys.argv[4])
+agents = AGENTS
+forwarded_headers = FORWARDED_HEADERS
+ips = IPS
 
 
 splited_url = sys.argv[1].split('/')
@@ -72,8 +74,8 @@ def generate_test_case():
                 "ip": ip.strip()
             }
 
-            if sys.argv[4]:
-                headers["Authorization"] = sys.argv[4].strip()
+            if len(sys.argv) > 2 and sys.argv[2]:
+                headers["Authorization"] = sys.argv[2].strip()
             
             yield test_case(method.strip(), modified_url, headers=headers)
 

@@ -1,9 +1,3 @@
-def read_file(file_path):
-    with open(file_path, 'r') as file:
-        agents = file.readlines()
-    return agents
-
-
 def write_to_file(file_path,response,parms):
 
     # Parms is a Dic 
