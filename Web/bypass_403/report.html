@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>403 Bypass Scan Report</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family:
+          "Segoe UI",
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: #0a0e17;
+        color: #c9d1d9;
+        min-height: 100vh;
+        padding: 2rem;
+      }
+
+      .header {
+        max-width: 1200px;
+        margin: 0 auto 2rem;
+      }
+
+      .header h1 {
+        font-size: 1.8rem;
+        color: #e6edf3;
+        margin-bottom: 1rem;
+      }
+
+      .meta {
+        display: flex;
+        gap: 2rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.5rem;
+      }
+
+      .meta-item {
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 8px;
+        padding: 0.75rem 1.25rem;
+      }
+
+      .meta-item .label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        color: #8b949e;
+        letter-spacing: 0.05em;
+      }
+
+      .meta-item .value {
+        font-size: 1.1rem;
+        color: #e6edf3;
+        font-weight: 600;
+        margin-top: 0.2rem;
+      }
+
+      .stats {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        max-width: 1200px;
+        margin: 0 auto 2rem;
+      }
+
+      .stat-card {
+        flex: 1;
+        padding: 1.25rem;
+        border-radius: 8px;
+        text-align: center;
+        border: 1px solid #30363d;
+      }
+
+      .stat-card.total {
+        background: #161b22;
+      }
+      .stat-card.bypassed {
+        background: #0d2818;
+        border-color: #238636;
+      }
+      .stat-card.failed {
+        background: #2d1117;
+        border-color: #da3633;
+      }
+
+      .stat-card .number {
+        font-size: 2rem;
+        font-weight: 700;
+      }
+
+      .stat-card.total .number {
+        color: #58a6ff;
+      }
+      .stat-card.bypassed .number {
+        color: #3fb950;
+      }
+      .stat-card.failed .number {
+        color: #f85149;
+      }
+
+      .stat-card .stat-label {
+        font-size: 0.85rem;
+        color: #8b949e;
+        margin-top: 0.25rem;
+      }
+
+      .section {
+        max-width: 1200px;
+        margin: 0 auto 1.5rem;
+      }
+
+      .section-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 8px 8px 0 0;
+        padding: 1rem 1.25rem;
+        cursor: pointer;
+        user-select: none;
+      }
+
+      .section-header:hover {
+        background: #1c2129;
+      }
+
+      .section-header.bypassed-header {
+        border-color: #238636;
+      }
+      .section-header.failed-header {
+        border-color: #da3633;
+      }
+
+      .section-header h2 {
+        font-size: 1.1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .section-header.bypassed-header h2 {
+        color: #3fb950;
+      }
+      .section-header.failed-header h2 {
+        color: #f85149;
+      }
+
+      .toggle-icon {
+        font-size: 1.2rem;
+        transition: transform 0.2s;
+        color: #8b949e;
+      }
+
+      .section-header.collapsed .toggle-icon {
+        transform: rotate(-90deg);
+      }
+
+      .section-body {
+        border: 1px solid #30363d;
+        border-top: none;
+        border-radius: 0 0 8px 8px;
+        overflow: hidden;
+      }
+
+      .section-header.bypassed-header + .section-body {
+        border-color: #238636;
+      }
+      .section-header.failed-header + .section-body {
+        border-color: #da3633;
+      }
+
+      .section-body.hidden {
+        display: none;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+
+      th {
+        background: #161b22;
+        text-align: left;
+        padding: 0.7rem 1rem;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #8b949e;
+        border-bottom: 1px solid #30363d;
+        position: sticky;
+        top: 0;
+      }
+
+      td {
+        padding: 0.6rem 1rem;
+        border-bottom: 1px solid #21262d;
+        font-size: 0.9rem;
+        max-width: 250px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      tr:hover {
+        background: #161b22;
+      }
+
+      .status-badge {
+        display: inline-block;
+        padding: 0.15rem 0.6rem;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 0.85rem;
+      }
+
+      .status-badge.success {
+        background: #0d2818;
+        color: #3fb950;
+      }
+      .status-badge.redirect {
+        background: #1c1800;
+        color: #d29922;
+      }
+      .status-badge.error {
+        background: #2d1117;
+        color: #f85149;
+      }
+
+      .method-badge {
+        display: inline-block;
+        padding: 0.15rem 0.5rem;
+        border-radius: 4px;
+        font-weight: 600;
+        font-size: 0.8rem;
+        font-family: monospace;
+        background: #1f2937;
+        color: #58a6ff;
+      }
+
+      .expand-btn {
+        background: none;
+        border: 1px solid #30363d;
+        color: #58a6ff;
+        cursor: pointer;
+        padding: 0.2rem 0.5rem;
+        border-radius: 4px;
+        font-size: 0.8rem;
+      }
+
+      .expand-btn:hover {
+        background: #161b22;
+      }
+
+      .detail-row td {
+        padding: 1rem;
+        background: #0d1117;
+        white-space: normal;
+        max-width: none;
+      }
+
+      .detail-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 0.75rem;
+      }
+
+      .detail-item .d-label {
+        font-size: 0.75rem;
+        color: #8b949e;
+        text-transform: uppercase;
+      }
+
+      .detail-item .d-value {
+        font-family: monospace;
+        font-size: 0.85rem;
+        color: #e6edf3;
+        word-break: break-all;
+      }
+
+      .response-body {
+        margin-top: 0.75rem;
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 6px;
+        padding: 0.75rem;
+        font-family: monospace;
+        font-size: 0.85rem;
+        white-space: pre-wrap;
+        word-break: break-all;
+        max-height: 150px;
+        overflow-y: auto;
+      }
+
+      .file-input-area {
+        max-width: 1200px;
+        margin: 0 auto 2rem;
+        text-align: center;
+        padding: 2rem;
+        border: 2px dashed #30363d;
+        border-radius: 8px;
+        background: #161b22;
+      }
+
+      .file-input-area label {
+        display: inline-block;
+        padding: 0.6rem 1.5rem;
+        background: #238636;
+        color: #fff;
+        border-radius: 6px;
+        cursor: pointer;
+        font-weight: 600;
+      }
+
+      .file-input-area label:hover {
+        background: #2ea043;
+      }
+
+      .file-input-area input {
+        display: none;
+      }
+
+      .file-input-area p {
+        margin-top: 0.75rem;
+        color: #8b949e;
+        font-size: 0.9rem;
+      }
+
+      .empty-state {
+        text-align: center;
+        padding: 2rem;
+        color: #8b949e;
+      }
+
+      .search-bar {
+        max-width: 1200px;
+        margin: 0 auto 1.5rem;
+      }
+
+      .search-bar input {
+        width: 100%;
+        padding: 0.7rem 1rem;
+        background: #161b22;
+        border: 1px solid #30363d;
+        border-radius: 8px;
+        color: #e6edf3;
+        font-size: 0.95rem;
+      }
+
+      .search-bar input:focus {
+        outline: none;
+        border-color: #58a6ff;
+      }
+
+      .search-bar input::placeholder {
+        color: #484f58;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="file-input-area" id="fileInput">
+      <label for="jsonFile">Load JSON Report</label>
+      <input type="file" id="jsonFile" accept=".json" />
+      <p>Select a bypass_403_*.json report file</p>
+    </div>
+
+    <div id="report" style="display: none">
+      <div class="header">
+        <h1>403 Bypass Scan Report</h1>
+        <div class="meta">
+          <div class="meta-item">
+            <div class="label">Target</div>
+            <div class="value" id="target"></div>
+          </div>
+          <div class="meta-item">
+            <div class="label">Date</div>
+            <div class="value" id="date"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card total">
+          <div class="number" id="totalCount">0</div>
+          <div class="stat-label">Total Attempts</div>
+        </div>
+        <div class="stat-card bypassed">
+          <div class="number" id="bypassedCount">0</div>
+          <div class="stat-label">Bypassed</div>
+        </div>
+        <div class="stat-card failed">
+          <div class="number" id="failedCount">0</div>
+          <div class="stat-label">Failed (403)</div>
+        </div>
+      </div>
+
+      <div class="search-bar">
+        <input
+          type="text"
+          id="search"
+          placeholder="Filter results... (e.g. OPTIONS, 200, X-Forwarded-For)"
+        />
+      </div>
+
+      <div class="section">
+        <div
+          class="section-header bypassed-header"
+          onclick="toggleSection('bypassed')"
+        >
+          <h2>
+            <span>&#10003;</span> Bypassed - Non-403 Responses (<span
+              id="bypassedSectionCount"
+              >0</span
+            >)
+          </h2>
+          <span class="toggle-icon" id="bypassed-icon">&#9660;</span>
+        </div>
+        <div class="section-body" id="bypassed-body">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Status</th>
+                <th>Method</th>
+                <th>URL</th>
+                <th>Forwarded Header</th>
+                <th>IP</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="bypassedTable"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section">
+        <div
+          class="section-header failed-header collapsed"
+          onclick="toggleSection('failed')"
+        >
+          <h2>
+            <span>&#10007;</span> Failed - 403 Responses (<span
+              id="failedSectionCount"
+              >0</span
+            >)
+          </h2>
+          <span class="toggle-icon" id="failed-icon">&#9660;</span>
+        </div>
+        <div class="section-body hidden" id="failed-body">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Status</th>
+                <th>Method</th>
+                <th>URL</th>
+                <th>Forwarded Header</th>
+                <th>IP</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="failedTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      let reportData = null;
+
+      document
+        .getElementById("jsonFile")
+        .addEventListener("change", function (e) {
+          const file = e.target.files[0];
+          if (!file) return;
+
+          const reader = new FileReader();
+          reader.onload = function (e) {
+            try {
+              reportData = JSON.parse(e.target.result);
+              renderReport(reportData);
+            } catch (err) {
+              alert("Invalid JSON file");
+            }
+          };
+          reader.readAsText(file);
+        });
+
+      function renderReport(data) {
+        document.getElementById("fileInput").style.display = "none";
+        document.getElementById("report").style.display = "block";
+
+        document.getElementById("target").textContent = data.target;
+        document.getElementById("date").textContent = data.date;
+        document.getElementById("totalCount").textContent = data.total_attempts;
+        document.getElementById("bypassedCount").textContent =
+          data.bypassed_count;
+        document.getElementById("failedCount").textContent = data.failed_count;
+        document.getElementById("bypassedSectionCount").textContent =
+          data.bypassed_count;
+        document.getElementById("failedSectionCount").textContent =
+          data.failed_count;
+
+        renderTable("bypassedTable", data.bypassed);
+        renderTable("failedTable", data.failed);
+      }
+
+      function renderTable(tableId, items) {
+        const tbody = document.getElementById(tableId);
+        tbody.innerHTML = "";
+
+        if (items.length === 0) {
+          tbody.innerHTML =
+            '<tr><td colspan="7" class="empty-state">No results</td></tr>';
+          return;
+        }
+
+        items.forEach((item) => {
+          const row = document.createElement("tr");
+          row.dataset.searchText = JSON.stringify(item).toLowerCase();
+
+          const statusClass =
+            item.status_code < 300
+              ? "success"
+              : item.status_code < 400
+                ? "redirect"
+                : "error";
+
+          row.innerHTML = `
+                    <td>${item.attempt}</td>
+                    <td><span class="status-badge ${statusClass}">${item.status_code}</span></td>
+                    <td><span class="method-badge">${item.method}</span></td>
+                    <td title="${escapeHtml(item.url)}">${escapeHtml(item.url)}</td>
+                    <td>${escapeHtml(item.forwarded_header)}</td>
+                    <td>${escapeHtml(item.ip)}</td>
+                    <td><button class="expand-btn" onclick="toggleDetail(this)">Details</button></td>
+                `;
+
+          const detailRow = document.createElement("tr");
+          detailRow.className = "detail-row";
+          detailRow.style.display = "none";
+          detailRow.dataset.searchText = row.dataset.searchText;
+          detailRow.innerHTML = `
+                    <td colspan="7">
+                        <div class="detail-grid">
+                            <div class="detail-item">
+                                <div class="d-label">User-Agent</div>
+                                <div class="d-value">${escapeHtml(item.user_agent)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="d-label">Content-Type</div>
+                                <div class="d-value">${escapeHtml(item.content_type)}</div>
+                            </div>
+                            <div class="detail-item">
+                                <div class="d-label">Forwarded Header</div>
+                                <div class="d-value">${escapeHtml(item.forwarded_header)}: ${escapeHtml(item.ip)}</div>
+                            </div>
+                        </div>
+                        <div class="response-body">${escapeHtml(item.response_body) || "<em>empty</em>"}</div>
+                    </td>
+                `;
+
+          tbody.appendChild(row);
+          tbody.appendChild(detailRow);
+        });
+      }
+
+      function toggleSection(id) {
+        const body = document.getElementById(id + "-body");
+        const header = body.previousElementSibling;
+        const icon = document.getElementById(id + "-icon");
+
+        body.classList.toggle("hidden");
+        header.classList.toggle("collapsed");
+      }
+
+      function toggleDetail(btn) {
+        const detailRow = btn.closest("tr").nextElementSibling;
+        const isVisible = detailRow.style.display === "table-row";
+        detailRow.style.display = isVisible ? "none" : "table-row";
+        btn.textContent = isVisible ? "Details" : "Hide";
+      }
+
+      document.getElementById("search").addEventListener("input", function (e) {
+        const query = e.target.value.toLowerCase();
+
+        document
+          .querySelectorAll("#bypassedTable tr, #failedTable tr")
+          .forEach((row) => {
+            if (!row.dataset.searchText) return;
+            const match = row.dataset.searchText.includes(query);
+            if (row.classList.contains("detail-row")) {
+              if (!match) row.style.display = "none";
+            } else {
+              row.style.display = match ? "" : "none";
+              if (!match) row.nextElementSibling.style.display = "none";
+            }
+          });
+      });
+
+      function escapeHtml(str) {
+        if (!str) return "";
+        const div = document.createElement("div");
+        div.textContent = str;
+        return div.innerHTML;
+      }
+    </script>
+  </body>
+</html>
