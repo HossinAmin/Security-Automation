@@ -25,7 +25,7 @@ import os
 from payloads import *
 from agents import AGENTS
 from itertools import product
-from utils import *
+from utils import ReportWriter
 
 
 # Payloads are now imported directly from payloads.py and agents.py
@@ -85,25 +85,49 @@ def generate_test_case():
 
 def send_request():
 
+    report = ReportWriter(sys.argv[1])
+    print(f"[*] Report: {report.file_path}")
+    attempt = 0
+
     for i in generate_test_case():
-        
-        response = requests.request(i["method"],i["url"], headers={
+        attempt += 1
+
+        request_headers = {
             "Content-Type": i["headers"]["Content-Type"],
             i["headers"]["Forwarded_header"]:i["headers"]["ip"],
             "User-Agent": i["headers"]["User-Agent"],
-            "Authorization":i["headers"]["Authorization"]
-        }, proxies=PROXIES, verify=False)
+        }
+        if "Authorization" in i["headers"]:
+            request_headers["Authorization"] = i["headers"]["Authorization"]
 
-    
-        # Update path
-        write_to_file("/Users/kholoudahmed/Downloads/Clones/Automation/web/scan_results/bypass_403_results.txt", response, {
-            "modified_url":i["url"],
+        response = requests.request(i["method"],i["url"], headers=request_headers, verify=False)
+
+        status = response.status_code
+        body = response.text.strip() if response.text else ""
+        if len(body) > 300:
+            body = body[:300] + "..."
+
+        result = {
+            "attempt": attempt,
+            "status_code": status,
+            "url": i["url"],
             "method": i["method"],
-            "agent":i["headers"]["User-Agent"],
+            "user_agent": i["headers"]["User-Agent"],
             "content_type": i["headers"]["Content-Type"],
-            "forwarded_header":i["headers"]["Forwarded_header"],
-            "ip":i["headers"]["ip"]
-        })
+            "forwarded_header": i["headers"]["Forwarded_header"],
+            "ip": i["headers"]["ip"],
+            "response_body": body
+        }
+
+        report.add_result(result)
+
+        if status == 403:
+            print(f"[-] Attempt #{attempt} | {i['method']} | Status: {status} | {i['url']}")
+        else:
+            print(f"[+] Attempt #{attempt} | {i['method']} | Status: {status} | {i['url']} << BYPASS")
+
+    print(f"\n[*] Report saved: {report.file_path}")
+    print(f"[*] Total: {attempt} | Bypassed: {report.report['bypassed_count']} | Failed: {report.report['failed_count']}")
 
 
 send_request()

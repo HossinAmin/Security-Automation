@@ -5,4 +5,7 @@ __pycache__/
 *.log
 .DS_Store
 Thumbs.db
-/scan_results/
+
+# Scan reports (keep sample for reference)
+Web/scan_results/*
+!Web/scan_results/sample_report.json
